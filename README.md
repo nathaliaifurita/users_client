@@ -26,7 +26,7 @@ users_client/
 │   ├── conftest.py
 │   ├── test_users_client.py
 │   └── fixtures/
-│       └── users.json
+│       └── users.json       # sample payload (user_payload fixture; unused by current tests)
 ├── pyproject.toml
 ├── requirements.txt
 ├── .gitignore
