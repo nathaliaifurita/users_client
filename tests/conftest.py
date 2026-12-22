@@ -1,9 +1,11 @@
-import pytest
+# pylint: disable=missing-module-docstring
 import json
-from client.users_client import APIClient
+from pathlib import Path
 from unittest.mock import Mock, patch
 
-from pathlib import Path
+import pytest
+
+from client.users_client import APIClient
 
 
 @pytest.fixture
@@ -20,7 +22,7 @@ def user_payload():
 
 
 @pytest.fixture
-def users_client_unavailable(users_client):
+def users_client_unavailable(users_client):  # pylint: disable=redefined-outer-name
     mock_response = Mock(status_code=503)
     mock_response.json.return_value = {}
     with patch.object(users_client.session, "get", return_value=mock_response):

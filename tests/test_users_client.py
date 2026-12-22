@@ -1,6 +1,8 @@
+# pylint: disable=missing-module-docstring
+from unittest.mock import Mock, patch
+
 import pytest
 import requests
-from unittest.mock import Mock, patch
 
 from client.users_client import APIClient
 
@@ -16,7 +18,7 @@ def test_get_all_users(users_client):
     assert len(user) > 0
     assert {"id", "name", "email", "address"} <= user[0].keys()
     assert {"lat", "lng"} <= user[0]["address"]["geo"].keys()
-    assert "@" and "." in user[0]["email"]
+    assert "@" in user[0]["email"] and "." in user[0]["email"]
 
 
 @pytest.mark.usefixtures("users_client")

@@ -10,3 +10,6 @@ omit = ["client/__init__.py"]
 [tool.coverage.report]
 show_missing = true
 fail_under = 80
+
+[tool.pylint.basic]
+no-docstring-rgx = "^(test_|users_client|user_payload|_)"
