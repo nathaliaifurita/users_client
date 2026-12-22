@@ -1,41 +1,147 @@
 # Users Client
 
-## Summary
+A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
-Python client for the JSONPlaceholder users endpoint. `APIClient` lists users and fetches one user by id. Tests cover the successful responses, invalid ids, a mocked `503`, and the API key header.
+There is no CLI or standalone server in this repo—consume `APIClient` from your own Python code or run the included pytest suite.
 
-## Installation
+## Architecture & Tech Stack
 
-From the project root:
+| Component | Role |
+|-----------|------|
+| [`client/users_client.py`](client/users_client.py) | `APIClient` — `get_all_users()`, `get_user_by_id(user_id)` |
+| [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
+| [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
+| [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
+
+**Stack:** Python 3, [`requests`](https://requests.readthedocs.io/), [`pytest`](https://docs.pytest.org/), [`pytest-cov`](https://pytest-cov.readthedocs.io/). Optional dev tools listed in requirements: `pylint`, `black` (no project config for these yet).
+
+**Request flow:** Your code or tests instantiate `APIClient` → `requests.Session` issues `GET` to `{base_url}/users` or `{base_url}/users/{id}` with a 10-second timeout.
+
+```text
+users_client/
+├── client/
+│   ├── __init__.py
+│   └── users_client.py
+├── tests/
+│   ├── conftest.py
+│   ├── test_users_client.py
+│   └── fixtures/
+│       └── users.json       # sample payload (user_payload fixture; unused by current tests)
+├── pyproject.toml
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## Prerequisites
+
+- **Python 3** with `venv` and `pip` (local development uses 3.12; the repo does not pin a minimum version in config files).
+- **Network access** when running the default tests—they call `https://jsonplaceholder.typicode.com` over the public internet.
+- Docker and external databases are **not** required.
+
+## Installation & Setup
 
 ```bash
+git clone [TODO: repository clone URL]
+cd users_client
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-`which python` should point at `.venv/bin/python`.
+Confirm the virtualenv is active:
+
+```bash
+which python   # should resolve to .venv/bin/python
+```
+
+## Configuration
+
+This project does not read environment variables or ship `.env.example`. Configure the client via constructor arguments:
+
+| Variable | Description | Default / Required |
+|----------|-------------|-------------------|
+| `base_url` | API root URL; trailing slashes are stripped internally | **Required** |
+| `api_key` | When set, adds `Authorization: Bearer {api_key}` to the session | Optional (`None`) |
+
+On construction, the session always sets `Content-Type: application/json` and `Accept: application/json`.
 
 ## Usage
+
+### Python
 
 ```python
 from client.users_client import APIClient
 
 client = APIClient("https://jsonplaceholder.typicode.com", api_key="test-key")
 
-users = client.get_all_users().json()
-user = client.get_user_by_id(1).json()
+# List users — raises requests.HTTPError if status is not successful
+users_response = client.get_all_users()
+users = users_response.json()
+
+# Single user — returns the raw Response; check status_code yourself
+user_response = client.get_user_by_id(1)
+if user_response.status_code == 200:
+    user = user_response.json()
 ```
 
-`get_all_users` raises `requests.HTTPError` when the status is not successful. `get_user_by_id` returns the response so the caller can read `status_code`.
+**Behavior:**
 
-Run the tests with branch coverage:
+- `get_all_users()` calls `response.raise_for_status()` before returning.
+- `get_user_by_id(user_id)` does **not** call `raise_for_status()`; handle 404 and other statuses via `response.status_code`.
+
+### Equivalent HTTP (what the client calls)
+
+```bash
+curl -s -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  "https://jsonplaceholder.typicode.com/users"
+
+curl -s -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  "https://jsonplaceholder.typicode.com/users/1"
+```
+
+With an API key:
+
+```bash
+curl -s -H "Accept: application/json" \
+  -H "Authorization: Bearer test-key" \
+  "https://jsonplaceholder.typicode.com/users/1"
+```
+
+There is no `main.py`, `python -m` entry point, or packaged console script in this repository.
+
+## Testing & Quality Checks
+
+### Tests and coverage
+
+From the project root with the virtualenv activated:
 
 ```bash
 pytest
 ```
 
-## Author
+[`pyproject.toml`](pyproject.toml) configures pytest with:
 
-nathaliafreire
-# users_client
+- `pythonpath = ["."]`
+- `--cov=client --cov-branch --cov-report=term-missing`
+- Coverage `fail_under = 80` for the `client` package (`client/__init__.py` omitted)
+
+The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, and an assertion that `api_key` sets the `Authorization` header.
+
+### Linters and formatters
+
+`pylint` and `black` are install dependencies but are not wired in CI or config files in this repo. You can run them manually:
+
+```bash
+pylint client tests
+black --check client tests
+```
+
+[TODO: add pylint/black configuration or documented Makefile/CI targets if the team standardizes on them.]
+
+## License & deployment
+
+- **License:** [TODO: add LICENSE file and document SPDX identifier here.]
+- **Deployment:** Library-only; no container or hosting target defined in this repository.
