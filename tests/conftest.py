@@ -7,10 +7,12 @@ import pytest
 
 from client.users_client import APIClient
 
+USERS_BASE_URL = "https://jsonplaceholder.typicode.com/"
+
 
 @pytest.fixture
 def users_client():
-    return APIClient("https://jsonplaceholder.typicode.com")
+    return APIClient(USERS_BASE_URL)
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
