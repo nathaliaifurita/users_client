@@ -99,6 +99,8 @@ def test_get_user_by_id_returns_response_without_checking_status(users_client):
 def test_get_all_users_raises_when_request_fails(users_client):
     mock_response = Mock(status_code=500)
     mock_response.raise_for_status.side_effect = requests.HTTPError("500 Server Error")
-    with patch.object(users_client.session, "get", return_value=mock_response):
-        with pytest.raises(requests.HTTPError):
-            users_client.get_all_users()
+    with (
+        patch.object(users_client.session, "get", return_value=mock_response),
+        pytest.raises(requests.HTTPError),
+    ):
+        users_client.get_all_users()
