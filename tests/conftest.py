@@ -15,7 +15,22 @@ def users_client():
 
 @pytest.fixture(params=["https://example.test", "https://example.test/"])
 def base_url(request):
+    """Provide base URLs with and without a trailing slash."""
     return request.param
+
+
+@pytest.fixture
+def assert_get_request():
+    """Return a helper that checks a GET request and its response."""
+
+    def _assert_get_request(client, make_request, expected_url):
+        """Invoke a request and verify its response, URL, and timeout."""
+        response = make_request()
+        assert response is client.session.get.return_value
+        client.session.get.assert_called_once_with(expected_url, timeout=10)
+        return response
+
+    return _assert_get_request
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

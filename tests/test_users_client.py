@@ -39,9 +39,12 @@ def test_get_user_invalid_ids(users_client, user_id):
     assert response.json() == {}
 
 
-@pytest.mark.usefixtures("users_client_unavailable")
-def test_get_user_server_unavailable(users_client_unavailable):
-    response = users_client_unavailable.get_user_by_id(1)
+def test_get_user_server_unavailable(users_client_unavailable, assert_get_request):
+    response = assert_get_request(
+        users_client_unavailable,
+        lambda: users_client_unavailable.get_user_by_id(1),
+        "https://jsonplaceholder.typicode.com/users/1",
+    )
     assert response.status_code == 503
     assert response.json() == {}
 
@@ -51,24 +54,24 @@ def test_api_key_sets_authorization_header():
     assert client.session.headers["Authorization"] == "Bearer test-key"
 
 
-def test_get_all_users_normalizes_base_url_and_uses_timeout(base_url):
+def test_get_all_users_normalizes_base_url_and_uses_timeout(
+    base_url, assert_get_request
+):
     client = APIClient(base_url)
-    mock_response = Mock()
-    with patch.object(client.session, "get", return_value=mock_response) as mock_get:
-        response = client.get_all_users()
-
-    assert response is mock_response
-    mock_get.assert_called_once_with("https://example.test/users", timeout=10)
+    with patch.object(client.session, "get"):
+        assert_get_request(client, client.get_all_users, "https://example.test/users")
 
 
-def test_get_user_by_id_normalizes_base_url_and_uses_timeout(base_url):
+def test_get_user_by_id_normalizes_base_url_and_uses_timeout(
+    base_url, assert_get_request
+):
     client = APIClient(base_url)
-    mock_response = Mock()
-    with patch.object(client.session, "get", return_value=mock_response) as mock_get:
-        response = client.get_user_by_id(1)
-
-    assert response is mock_response
-    mock_get.assert_called_once_with("https://example.test/users/1", timeout=10)
+    with patch.object(client.session, "get"):
+        assert_get_request(
+            client,
+            lambda: client.get_user_by_id(1),
+            "https://example.test/users/1",
+        )
 
 
 def test_get_all_users_raises_when_request_fails(users_client):
