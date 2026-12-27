@@ -51,7 +51,6 @@ def test_api_key_sets_authorization_header():
     assert client.session.headers["Authorization"] == "Bearer test-key"
 
 
-@pytest.mark.parametrize("base_url", ["https://example.test", "https://example.test/"])
 def test_get_all_users_normalizes_base_url_and_uses_timeout(base_url):
     client = APIClient(base_url)
     mock_response = Mock()
@@ -62,7 +61,6 @@ def test_get_all_users_normalizes_base_url_and_uses_timeout(base_url):
     mock_get.assert_called_once_with("https://example.test/users", timeout=10)
 
 
-@pytest.mark.parametrize("base_url", ["https://example.test", "https://example.test/"])
 def test_get_user_by_id_normalizes_base_url_and_uses_timeout(base_url):
     client = APIClient(base_url)
     mock_response = Mock()

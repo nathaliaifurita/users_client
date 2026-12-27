@@ -13,6 +13,11 @@ def users_client():
     return APIClient("https://jsonplaceholder.typicode.com")
 
 
+@pytest.fixture(params=["https://example.test", "https://example.test/"])
+def base_url(request):
+    return request.param
+
+
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
