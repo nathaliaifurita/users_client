@@ -1,5 +1,7 @@
 # Users Client
 
+![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nathaliaifurita/users_client/badges/coverage.json)
+
 A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
 There is no CLI or standalone server in this repo—consume `APIClient` from your own Python code or run the included pytest suite.
