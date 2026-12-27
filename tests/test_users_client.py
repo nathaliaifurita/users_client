@@ -43,9 +43,15 @@ def test_get_user_server_unavailable(users_client_unavailable):
     assert response.json() == {}
 
 
-def test_api_key_sets_authorization_header():
-    client = APIClient("https://jsonplaceholder.typicode.com", api_key="test-key")
+def test_api_key_sets_authorization_header(users_client):
+    client = APIClient(users_client.base_url, api_key="test-key")
     assert client.session.headers["Authorization"] == "Bearer test-key"
+
+
+def test_client_sets_default_headers_without_optional_api_key(users_client):
+    assert users_client.session.headers["Content-Type"] == "application/json"
+    assert users_client.session.headers["Accept"] == "application/json"
+    assert "Authorization" not in users_client.session.headers
 
 
 @pytest.mark.parametrize(
@@ -68,6 +74,26 @@ def test_user_requests_normalize_base_url_and_use_timeout(
     mock_get.assert_called_once_with(
         f"{users_client.base_url}{expected_path}", timeout=10
     )
+
+
+def test_get_all_users_checks_status_and_returns_response(users_client):
+    response = Mock()
+    with patch.object(users_client.session, "get", return_value=response) as mock_get:
+        result = users_client.get_all_users()
+
+    assert result is response
+    mock_get.assert_called_once_with(f"{users_client.base_url}/users", timeout=10)
+    response.raise_for_status.assert_called_once_with()
+
+
+def test_get_user_by_id_returns_response_without_checking_status(users_client):
+    response = Mock(status_code=404)
+    with patch.object(users_client.session, "get", return_value=response) as mock_get:
+        result = users_client.get_user_by_id(17)
+
+    assert result is response
+    mock_get.assert_called_once_with(f"{users_client.base_url}/users/17", timeout=10)
+    response.raise_for_status.assert_not_called()
 
 
 def test_get_all_users_raises_when_request_fails(users_client):
