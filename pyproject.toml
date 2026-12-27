@@ -13,3 +13,6 @@ fail_under = 80
 
 [tool.pylint.basic]
 no-docstring-rgx = "^(test_|users_client|user_payload|_)"
+
+[tool.ruff]
+target-version = "py312"

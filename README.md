@@ -128,6 +128,21 @@ pytest
 - `--cov=client --cov-branch --cov-report=term-missing`
 - Coverage `fail_under = 80` for the `client` package (`client/__init__.py` omitted)
 
+CI runs the same suite and publishes coverage reports:
+
+- XML: `coverage.xml`
+- HTML: `htmlcov/`
+
+Download the `pytest-coverage` artifact from the GitHub Actions CI run.
+
+To generate the same reports locally:
+
+```bash
+pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
+```
+
+Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
+
 The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, and an assertion that `api_key` sets the `Authorization` header.
 
 ### Linters and formatters
