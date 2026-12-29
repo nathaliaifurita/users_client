@@ -4,7 +4,7 @@
 
 A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
-The package also includes a small OpenAI Chat Completions client, a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat, a function-calling helper that lets the model trigger a users-API status lookup, and an agent-like flow that summarizes retrieved docs and records the summary email in memory. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
+The package also includes a small OpenAI Chat Completions client, a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat, a function-calling helper that lets the model trigger a users-API status lookup, an agent-like flow that summarizes retrieved docs and records the summary email in memory, and a FastAPI `POST /ask` server for the same RAG answer path. Consume the clients from your own Python code, run the included pytest suite, or start the API locally.
 
 ## Architecture & Tech Stack
 
@@ -19,11 +19,12 @@ The package also includes a small OpenAI Chat Completions client, a RAG helper t
 | [`client/rag.py`](client/rag.py) | `RagClient` — `index(docs)`, `search(question)`, `ask(question)`; `build_prompt()` |
 | [`client/mailer.py`](client/mailer.py) | `Mailer` — `send_email()` records messages in an in-memory outbox |
 | [`client/agent_flow.py`](client/agent_flow.py) | `summarize_and_email()` — search, summarize, and record the summary email |
+| [`client/rag_api.py`](client/rag_api.py) | FastAPI app — `POST /ask` searches, builds a prompt, and returns `{"answer": ...}` |
 | [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
 
-**Stack:** Python 3, [`requests`](https://requests.readthedocs.io/), [`NumPy`](https://numpy.org/), [`TensorFlow`](https://www.tensorflow.org/), [`PyTorch`](https://pytorch.org/), [`scikit-learn`](https://scikit-learn.org/), [`pytest`](https://docs.pytest.org/), and [`pytest-cov`](https://pytest-cov.readthedocs.io/). NumPy and the machine-learning libraries are installed from `requirements.txt` but are not currently used by the HTTP client. Optional dev tools listed in requirements: `pylint`, `black` (no project config for these yet).
+**Stack:** Python 3, [`requests`](https://requests.readthedocs.io/), [`FastAPI`](https://fastapi.tiangolo.com/), [`Uvicorn`](https://www.uvicorn.org/), [`NumPy`](https://numpy.org/), [`TensorFlow`](https://www.tensorflow.org/), [`PyTorch`](https://pytorch.org/), [`scikit-learn`](https://scikit-learn.org/), [`pytest`](https://docs.pytest.org/), and [`pytest-cov`](https://pytest-cov.readthedocs.io/). NumPy and the machine-learning libraries are installed from `requirements.txt` but are not currently used by the HTTP client. Optional dev tools listed in requirements: `pylint`, `black` (no project config for these yet).
 
 **Request flow:** Your code or tests instantiate `APIClient` → `requests.Session` issues `GET` to `{base_url}/users` or `{base_url}/users/{id}` with a 10-second timeout.
 
@@ -38,6 +39,7 @@ users_client/
 │   ├── openai_embeddings.py
 │   ├── qdrant_http.py
 │   ├── rag.py
+│   ├── rag_api.py
 │   ├── user_status.py
 │   └── users_client.py
 ├── tests/
@@ -49,6 +51,7 @@ users_client/
 │   ├── test_openai_embeddings.py
 │   ├── test_qdrant_http.py
 │   ├── test_rag.py
+│   ├── test_rag_api.py
 │   ├── test_user_status.py
 │   ├── test_users_client.py
 │   └── fixtures/
@@ -83,7 +86,14 @@ which python   # should resolve to .venv/bin/python
 
 ## Configuration
 
-This project does not read environment variables or ship `.env.example`. Configure the client via constructor arguments:
+Library clients are configured via constructor arguments. The FastAPI server reads environment variables and the repo does not ship `.env.example`:
+
+| Variable | Description | Default / Required |
+|----------|-------------|-------------------|
+| `OPENAI_API_KEY` | OpenAI API key used by the FastAPI RAG server | **Required** to start the API |
+| `QDRANT_URL` | Qdrant base URL for `POST /ask` | Optional (`http://localhost:6333`) |
+
+Constructor arguments for `APIClient`:
 
 | Variable | Description | Default / Required |
 |----------|-------------|-------------------|
@@ -187,6 +197,29 @@ print(mailer.outbox)
 
 `summarize_and_email()` searches Qdrant, builds the existing context prompt, asks chat for a summary, and records the email in `Mailer.outbox`. No real mail is sent. The default recipient is `me@example.com`.
 
+### FastAPI RAG API
+
+Set `OPENAI_API_KEY`, start Qdrant on port `6333` if you want live retrieval, then run:
+
+```bash
+export OPENAI_API_KEY=your-openai-api-key
+python -m client.rag_api
+```
+
+Or:
+
+```bash
+uvicorn client.rag_api:app --port 8000
+```
+
+```bash
+curl -s -X POST "http://localhost:8000/ask" \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What changed in the refund policy?"}'
+```
+
+`POST /ask` reads `question`, searches Qdrant, builds the existing context prompt, asks chat, and returns `{"answer": "..."}`. Missing or empty `question` returns HTTP 400.
+
 **Behavior:**
 
 - `get_all_users()` calls `response.raise_for_status()` before returning.
@@ -212,7 +245,7 @@ curl -s -H "Accept: application/json" \
   "https://jsonplaceholder.typicode.com/users/1"
 ```
 
-There is no `main.py`, `python -m` entry point, or packaged console script in this repository.
+The FastAPI server can be started with `python -m client.rag_api` or `uvicorn client.rag_api:app --port 8000`. There is no packaged console script in this repository.
 
 ## Testing & Quality Checks
 
@@ -245,7 +278,7 @@ pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
 Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
 
-The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, function calling, and the summarize-and-email flow, and an assertion that `api_key` sets the `Authorization` header.
+The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, function calling, the summarize-and-email flow, and FastAPI `/ask`, and an assertion that `api_key` sets the `Authorization` header.
 
 ### Linters and formatters
 
