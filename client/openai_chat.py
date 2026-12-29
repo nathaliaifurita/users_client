@@ -5,7 +5,7 @@ import requests
 OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
 
 
-class OpenAIChatClient:  # pylint: disable=too-few-public-methods
+class OpenAIChatClient:
     """Send chat messages to the OpenAI Chat Completions API."""
 
     def __init__(self, api_key, model="gpt-4o-mini"):
@@ -22,15 +22,24 @@ class OpenAIChatClient:  # pylint: disable=too-few-public-methods
             }
         )
 
-    def chat(self, messages):
-        """Return the assistant's text response for a non-empty message list."""
+    def complete(self, messages, tools=None):
+        """Return the assistant message for a non-empty message list."""
         if not isinstance(messages, list) or not messages:
             raise ValueError("messages must be a non-empty list")
 
+        payload = {"model": self.model, "messages": messages}
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+
         response = self.session.post(
             OPENAI_CHAT_COMPLETIONS_URL,
-            json={"model": self.model, "messages": messages},
+            json=payload,
             timeout=30,
         )
         response.raise_for_status()
-        return response.json()["choices"][0]["message"]["content"]
+        return response.json()["choices"][0]["message"]
+
+    def chat(self, messages):
+        """Return the assistant's text response for a non-empty message list."""
+        return self.complete(messages)["content"]

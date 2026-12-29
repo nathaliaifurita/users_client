@@ -4,14 +4,16 @@
 
 A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
-The package also includes a small OpenAI Chat Completions client and a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
+The package also includes a small OpenAI Chat Completions client, a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat, and a function-calling helper that lets the model trigger a users-API status lookup. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
 
 ## Architecture & Tech Stack
 
 | Component | Role |
 |-----------|------|
 | [`client/users_client.py`](client/users_client.py) | `APIClient` — `get_all_users()`, `get_user_by_id(user_id)` |
-| [`client/openai_chat.py`](client/openai_chat.py) | `OpenAIChatClient` — `chat(messages)` using OpenAI Chat Completions |
+| [`client/openai_chat.py`](client/openai_chat.py) | `OpenAIChatClient` — `chat(messages)` and `complete(messages, tools=None)` using OpenAI Chat Completions |
+| [`client/user_status.py`](client/user_status.py) | `get_user_status(email, users_client)` — active/inactive lookup by email |
+| [`client/function_calling.py`](client/function_calling.py) | `ask_with_tools()` — run model tool calls, then return the final answer |
 | [`client/openai_embeddings.py`](client/openai_embeddings.py) | `OpenAIEmbeddingsClient` — `embed(text)` using OpenAI Embeddings |
 | [`client/qdrant_http.py`](client/qdrant_http.py) | `QdrantHttpClient` — collection ensure, upsert, and query against Qdrant REST |
 | [`client/rag.py`](client/rag.py) | `RagClient` — `index(docs)`, `search(question)`, `ask(question)`; `build_prompt()` |
@@ -27,17 +29,21 @@ The package also includes a small OpenAI Chat Completions client and a RAG helpe
 users_client/
 ├── client/
 │   ├── __init__.py
+│   ├── function_calling.py
 │   ├── openai_chat.py
 │   ├── openai_embeddings.py
 │   ├── qdrant_http.py
 │   ├── rag.py
+│   ├── user_status.py
 │   └── users_client.py
 ├── tests/
 │   ├── conftest.py
+│   ├── test_function_calling.py
 │   ├── test_openai_chat.py
 │   ├── test_openai_embeddings.py
 │   ├── test_qdrant_http.py
 │   ├── test_rag.py
+│   ├── test_user_status.py
 │   ├── test_users_client.py
 │   └── fixtures/
 │       └── users.json       # sample payload (user_payload fixture; unused by current tests)
@@ -115,7 +121,21 @@ answer = chat_client.chat(
 print(answer)
 ```
 
-`chat()` accepts a non-empty list of chat messages and returns the assistant's text. HTTP errors are raised with `requests`' standard exceptions.
+`chat()` accepts a non-empty list of chat messages and returns the assistant's text. `complete()` returns the full assistant message and can send `tools`. HTTP errors are raised with `requests`' standard exceptions.
+
+### Function calling
+
+```python
+from client.function_calling import ask_with_tools
+from client.openai_chat import OpenAIChatClient
+from client.users_client import APIClient
+
+chat_client = OpenAIChatClient(api_key="your-openai-api-key")
+users_client = APIClient("https://jsonplaceholder.typicode.com")
+print(ask_with_tools(chat_client, users_client, "Is user Sincere@april.biz active?"))
+```
+
+`ask_with_tools()` lets the model call `get_user_status(email)`. A matching users-API email is `active`; a missing email is `inactive`. The helper then sends the tool result back and returns the final assistant text. `chat()` is unchanged.
 
 ### RAG with Qdrant
 
@@ -195,7 +215,7 @@ pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
 Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
 
-The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, and RAG, and an assertion that `api_key` sets the `Authorization` header.
+The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, and function calling, and an assertion that `api_key` sets the `Authorization` header.
 
 ### Linters and formatters
 
