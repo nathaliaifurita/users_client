@@ -14,7 +14,7 @@ The package also includes a small OpenAI Chat Completions client and a RAG helpe
 | [`client/openai_chat.py`](client/openai_chat.py) | `OpenAIChatClient` — `chat(messages)` using OpenAI Chat Completions |
 | [`client/openai_embeddings.py`](client/openai_embeddings.py) | `OpenAIEmbeddingsClient` — `embed(text)` using OpenAI Embeddings |
 | [`client/qdrant_http.py`](client/qdrant_http.py) | `QdrantHttpClient` — collection ensure, upsert, and query against Qdrant REST |
-| [`client/rag.py`](client/rag.py) | `RagClient` — `index(docs)`, `search(question)`, `ask(question)` |
+| [`client/rag.py`](client/rag.py) | `RagClient` — `index(docs)`, `search(question)`, `ask(question)`; `build_prompt()` |
 | [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
@@ -135,7 +135,7 @@ print(rag.search("refund policy"))
 print(rag.ask("What changed in the refund policy?"))
 ```
 
-`index()` embeds each `{id, text}` document and upserts it into Qdrant. `search()` returns the nearest payloads. `ask()` sends those texts to the chat client as context. Pytest mocks Qdrant and OpenAI HTTP, so the suite does not need a running Qdrant instance.
+`index()` embeds each `{id, text}` document and upserts it into Qdrant. `search()` returns the nearest payloads. `ask()` sends those texts to the chat client as context. `build_prompt(user_input, retrieved_docs)` combines retrieved hit texts with the user question into one prompt string for callers who want that combined text. Pytest mocks Qdrant and OpenAI HTTP, so the suite does not need a running Qdrant instance.
 
 **Behavior:**
 

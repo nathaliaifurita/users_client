@@ -7,6 +7,28 @@ from client.qdrant_http import DEFAULT_QDRANT_URL, QdrantHttpClient, to_point_id
 DEFAULT_COLLECTION_NAME = "internal_docs"
 
 
+def build_prompt(user_input, retrieved_docs):
+    """Combine retrieved document texts with the user question into one prompt."""
+    context_lines = []
+    for match in retrieved_docs:
+        payload = match.get("payload") or {}
+        text = payload.get("text")
+        if text:
+            context_lines.append(text)
+    doc_text = "\n\n".join(context_lines) if context_lines else "No documents found."
+    return (
+        "You're an expert assistant trained on internal company documents.\n"
+        "\n"
+        "Context:\n"
+        f"{doc_text}\n"
+        "\n"
+        "Question:\n"
+        f"{user_input}\n"
+        "\n"
+        "Answer in a clear, concise manner."
+    )
+
+
 class RagClient:
     """Index documents, search Qdrant, and answer questions with retrieved context."""
 

@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from client.rag import RagClient
+from client.rag import RagClient, build_prompt
 
 DOCS = [
     {"id": "1", "text": "Refund policy updated in May 2024"},
@@ -140,6 +140,52 @@ def test_ask_skips_matches_without_payload_text():
             {"role": "user", "content": "unknown topic"},
         ]
     )
+
+
+def test_build_prompt_joins_retrieved_texts_with_blank_lines():
+    retrieved_docs = [
+        {"payload": {"text": "Refund policy updated in May 2024"}},
+        {"payload": {"text": "How to reset a user password"}},
+    ]
+
+    prompt = build_prompt("What is the refund policy?", retrieved_docs)
+
+    assert prompt == (
+        "You're an expert assistant trained on internal company documents.\n"
+        "\n"
+        "Context:\n"
+        "Refund policy updated in May 2024\n"
+        "\n"
+        "How to reset a user password\n"
+        "\n"
+        "Question:\n"
+        "What is the refund policy?\n"
+        "\n"
+        "Answer in a clear, concise manner."
+    )
+    assert "Question:\nWhat is the refund policy?" in prompt
+
+
+def test_build_prompt_skips_matches_without_payload_text():
+    retrieved_docs = [
+        {"payload": {"text": "Refund policy updated in May 2024"}},
+        {"payload": {}},
+        {"score": 0.1},
+        {"payload": {"text": ""}},
+    ]
+
+    prompt = build_prompt("refund policy", retrieved_docs)
+
+    assert "Refund policy updated in May 2024" in prompt
+    assert "No documents found." not in prompt
+    assert prompt.count("Refund policy updated in May 2024") == 1
+
+
+def test_build_prompt_uses_fallback_when_no_documents_match():
+    prompt = build_prompt("unknown topic", [])
+
+    assert "Context:\nNo documents found." in prompt
+    assert "Question:\nunknown topic" in prompt
 
 
 def test_ask_uses_fallback_context_when_no_documents_match():
