@@ -2,6 +2,8 @@
 
 import requests
 
+from client.openai_debug import log_openai_call, post_openai
+
 OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
 
 
@@ -32,13 +34,14 @@ class OpenAIChatClient:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
 
-        response = self.session.post(
+        response = post_openai(
+            self.session,
             OPENAI_CHAT_COMPLETIONS_URL,
-            json=payload,
-            timeout=30,
+            payload,
         )
-        response.raise_for_status()
-        return response.json()["choices"][0]["message"]
+        message = response.json()["choices"][0]["message"]
+        log_openai_call("chat", self.model, payload, message)
+        return message
 
     def chat(self, messages):
         """Return the assistant's text response for a non-empty message list."""

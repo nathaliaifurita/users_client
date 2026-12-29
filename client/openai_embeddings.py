@@ -3,6 +3,8 @@
 
 import requests
 
+from client.openai_debug import log_openai_call, post_openai
+
 OPENAI_EMBEDDINGS_URL = "https://api.openai.com/v1/embeddings"
 DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
 DEFAULT_VECTOR_SIZE = 1536
@@ -30,10 +32,13 @@ class OpenAIEmbeddingsClient:  # pylint: disable=too-few-public-methods
         if not isinstance(text, str) or not text:
             raise ValueError("text must be a non-empty string")
 
-        response = self.session.post(
-            OPENAI_EMBEDDINGS_URL,
-            json={"model": self.model, "input": text},
-            timeout=30,
+        payload = {"model": self.model, "input": text}
+        response = post_openai(self.session, OPENAI_EMBEDDINGS_URL, payload)
+        embedding = response.json()["data"][0]["embedding"]
+        log_openai_call(
+            "embeddings",
+            self.model,
+            payload,
+            {"dimensions": len(embedding)},
         )
-        response.raise_for_status()
-        return response.json()["data"][0]["embedding"]
+        return embedding

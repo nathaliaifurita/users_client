@@ -150,20 +150,10 @@ def test_build_prompt_joins_retrieved_texts_with_blank_lines():
 
     prompt = build_prompt("What is the refund policy?", retrieved_docs)
 
-    assert prompt == (
-        "You're an expert assistant trained on internal company documents.\n"
-        "\n"
-        "Context:\n"
-        "Refund policy updated in May 2024\n"
-        "\n"
-        "How to reset a user password\n"
-        "\n"
-        "Question:\n"
-        "What is the refund policy?\n"
-        "\n"
-        "Answer in a clear, concise manner."
-    )
+    assert "Refund policy updated in May 2024\n\nHow to reset a user password" in prompt
     assert "Question:\nWhat is the refund policy?" in prompt
+    assert "Answer only from the context." in prompt
+    assert "If the context does not contain the answer, say you do not know." in prompt
 
 
 def test_build_prompt_skips_matches_without_payload_text():
@@ -179,6 +169,15 @@ def test_build_prompt_skips_matches_without_payload_text():
     assert "Refund policy updated in May 2024" in prompt
     assert "No documents found." not in prompt
     assert prompt.count("Refund policy updated in May 2024") == 1
+
+
+def test_build_prompt_truncates_context_over_token_budget():
+    retrieved_docs = [{"payload": {"text": "refund policy " * 4000}}]
+
+    prompt = build_prompt("refund policy", retrieved_docs)
+
+    assert "refund policy" in prompt
+    assert ("refund policy " * 4000) not in prompt
 
 
 def test_build_prompt_uses_fallback_when_no_documents_match():

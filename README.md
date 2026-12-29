@@ -20,6 +20,7 @@ The package also includes a small OpenAI Chat Completions client, a RAG helper t
 | [`client/mailer.py`](client/mailer.py) | `Mailer` — `send_email()` records messages in an in-memory outbox |
 | [`client/agent_flow.py`](client/agent_flow.py) | `summarize_and_email()` — search, summarize, and record the summary email |
 | [`client/rag_api.py`](client/rag_api.py) | FastAPI app — `POST /ask` searches, builds a prompt, and returns `{"answer": ...}` |
+| [`client/openai_debug.py`](client/openai_debug.py) | Retry, tiktoken counts, and OpenAI request/response logging |
 | [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
@@ -36,6 +37,7 @@ users_client/
 │   ├── function_calling.py
 │   ├── mailer.py
 │   ├── openai_chat.py
+│   ├── openai_debug.py
 │   ├── openai_embeddings.py
 │   ├── qdrant_http.py
 │   ├── rag.py
@@ -48,6 +50,7 @@ users_client/
 │   ├── test_function_calling.py
 │   ├── test_mailer.py
 │   ├── test_openai_chat.py
+│   ├── test_openai_debug.py
 │   ├── test_openai_embeddings.py
 │   ├── test_qdrant_http.py
 │   ├── test_rag.py
@@ -137,7 +140,7 @@ answer = chat_client.chat(
 print(answer)
 ```
 
-`chat()` accepts a non-empty list of chat messages and returns the assistant's text. `complete()` returns the full assistant message and can send `tools`. HTTP errors are raised with `requests`' standard exceptions.
+`chat()` accepts a non-empty list of chat messages and returns the assistant's text. `complete()` returns the full assistant message and can send `tools`. HTTP errors are raised with `requests`' standard exceptions. Chat and embeddings retry HTTP 429 and 5xx with exponential backoff, count tokens with `tiktoken`, and log inputs, outputs, and token counts. API keys are not logged.
 
 ### Function calling
 
@@ -171,7 +174,9 @@ print(rag.search("refund policy"))
 print(rag.ask("What changed in the refund policy?"))
 ```
 
-`index()` embeds each `{id, text}` document and upserts it into Qdrant. `search()` returns the nearest payloads. `ask()` sends those texts to the chat client as context. `build_prompt(user_input, retrieved_docs)` combines retrieved hit texts with the user question into one prompt string for callers who want that combined text. Pytest mocks Qdrant and OpenAI HTTP, so the suite does not need a running Qdrant instance.
+`index()` embeds each `{id, text}` document and upserts it into Qdrant. If the collection already exists, its vector size must match the embedding size. `search()` returns the nearest payloads and logs the retrieved docs. `ask()` sends those texts to the chat client as context. `build_prompt(user_input, retrieved_docs)` combines retrieved hit texts with the user question, caps context by token count, and tells the model to answer only from that context. Pytest mocks Qdrant and OpenAI HTTP, so the suite does not need a running Qdrant instance.
+
+To debug a prompt by hand, copy the logged prompt into the OpenAI Playground and compare answers. The app does not call Playground.
 
 ### Agent-like summarize and email
 
@@ -278,7 +283,7 @@ pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
 Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
 
-The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, function calling, the summarize-and-email flow, and FastAPI `/ask`, and an assertion that `api_key` sets the `Authorization` header.
+The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, function calling, the summarize-and-email flow, FastAPI `/ask`, retries, and token logging, and an assertion that `api_key` sets the `Authorization` header.
 
 ### Linters and formatters
 
