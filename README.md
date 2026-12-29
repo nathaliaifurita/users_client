@@ -15,7 +15,7 @@ There is no CLI or standalone server in this repo—consume `APIClient` from you
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
 
-**Stack:** Python 3, [`requests`](https://requests.readthedocs.io/), [`pytest`](https://docs.pytest.org/), [`pytest-cov`](https://pytest-cov.readthedocs.io/). Optional dev tools listed in requirements: `pylint`, `black` (no project config for these yet).
+**Stack:** Python 3, [`requests`](https://requests.readthedocs.io/), [`NumPy`](https://numpy.org/), [`TensorFlow`](https://www.tensorflow.org/), [`PyTorch`](https://pytorch.org/), [`scikit-learn`](https://scikit-learn.org/), [`pytest`](https://docs.pytest.org/), and [`pytest-cov`](https://pytest-cov.readthedocs.io/). NumPy and the machine-learning libraries are installed from `requirements.txt` but are not currently used by the HTTP client. Optional dev tools listed in requirements: `pylint`, `black` (no project config for these yet).
 
 **Request flow:** Your code or tests instantiate `APIClient` → `requests.Session` issues `GET` to `{base_url}/users` or `{base_url}/users/{id}` with a 10-second timeout.
 
