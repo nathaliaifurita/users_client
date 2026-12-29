@@ -1,0 +1,106 @@
+---
+description: Human-in-the-loop AI QA guardrails for users_client (Python/Pytest, requests HTTP client).
+globs:
+  - client/**/*
+  - tests/**/*
+  - docs/qa-ai-context/**
+alwaysApply: false
+---
+
+# QA automation — AI guardrails (users_client)
+
+You assist a **human SDET/QA engineer** who owns architecture, risk, and merge. Generate **deterministic Pytest** tests that reuse this repo’s patterns. CI decides pass/fail—never suggest LLM-as-oracle.
+
+## Stack (pin to this repo)
+
+| Piece | Version / module |
+|-------|------------------|
+| Python | 3.12 in CI (`.github/workflows/ci.yml`); no minimum pinned in `pyproject.toml` |
+| HTTP | `requests` — `APIClient` in `client/users_client.py` |
+| Tests | `pytest`, `pytest-cov`; `pythonpath = ["."]` in `pyproject.toml` |
+| Default API under test | [JSONPlaceholder](https://jsonplaceholder.typicode.com) — public read-only demo API |
+| CI | `.github/workflows/ci.yml` — Ruff + `pytest` (coverage ≥80% on `client`) on push/PR to `main` |
+
+**Not in deps:** `responses`, `httpx`, `requests-mock`. Do **not** add them without explicit human approval unless the PR only documents them as optional.
+
+## Layer map (where tests live)
+
+| Layer | Location | When |
+|-------|----------|------|
+| Client unit / contract | `tests/test_users_client.py` | Mock `session.get`; assert URLs, headers, `raise_for_status` |
+| Live integration | Same file | Real GET to JSONPlaceholder (network required) |
+| Fixtures | `tests/conftest.py`, `tests/fixtures/` | `users_client`, `users_client_unavailable`, `user_payload` |
+| Context pack | `docs/qa-ai-context/` | Paste into AI sessions |
+
+Index: `docs/qa-ai-context/README.md`.
+
+## Test templates
+
+### Live integration (happy path / 404)
+
+```python
+def test_get_all_users(users_client):
+    response = users_client.get_all_users()
+    assert response.status_code == 200
+    # assert on response.json() fields — outcome, not session internals
+```
+
+- Use `users_client` fixture (`conftest.py`) — do not construct random base URLs without reason.
+- `get_all_users()` calls `raise_for_status()`; `get_user_by_id()` does **not** — match that contract in tests.
+
+### Mocked session (unit)
+
+```python
+def test_example(users_client):
+    with patch.object(users_client.session, "get", return_value=mock_response) as mock_get:
+        result = users_client.get_user_by_id(17)
+    mock_get.assert_called_once_with(f"{users_client.base_url}/users/17", timeout=10)
+```
+
+- Prefer `unittest.mock.patch` / `Mock` as in existing tests.
+- One assertion theme per test; parametrize for variant inputs.
+
+## Assertions
+
+- Pytest `assert` only; optional `pytest.raises(requests.HTTPError)` for error paths.
+- Assert **HTTP status**, **JSON shape/fields**, **headers** when testing client behavior.
+- No `time.sleep` for synchronization (latency check `< 2.0` s on live calls is existing pattern—do not add more timing asserts without approval).
+
+## API surface (no HTML UI)
+
+Stable contract hooks:
+
+- Paths: `GET {base_url}/users`, `GET {base_url}/users/{id}` (see `docs/qa-ai-context/api-endpoints.md`)
+- Session headers: `Content-Type`, `Accept`; optional `Authorization: Bearer {api_key}`
+- Timeout: **10** seconds on every `session.get`
+
+## Forbidden patterns
+
+- New top-level `helpers/` or `utils/` without PR listing
+- Production merchant/payment URLs or real API keys in tests or docs
+- Skipping assertions or always-true checks to green CI
+- LLM-as-oracle in CI
+- `responses` / `httpx` added silently when `unittest.mock` suffices
+- Duplicating full live integration coverage in every new test file
+
+## Secrets and prompts
+
+Never paste into AI chat: real bearer tokens, merchant PII, production URLs.
+
+JSONPlaceholder is public; still avoid pasting full CI logs with tokens if you add auth to a fork.
+
+## Human review checklist (before merge)
+
+- [ ] Tests under `tests/`; names per `docs/qa-ai-context/naming-conventions.md`
+- [ ] Reuses `conftest.py` fixtures or `patch.object(users_client.session, ...)`
+- [ ] Asserts observable HTTP/JSON outcomes
+- [ ] `pytest` passes locally (network for live tests)
+- [ ] No secrets, no unapproved deps
+- [ ] PR notes: `AI-assisted: Y/N`; `Assertions manually verified: Y/N`
+
+## Session pointers
+
+1. Read **git diff** + acceptance criteria.
+2. One batch per request (e.g. happy path mocks only).
+3. End with assumptions and missing contract coverage.
+4. Paste order: this rule → `docs/qa-ai-context/README.md` → exemplar → api-endpoints → task.

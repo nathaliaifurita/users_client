@@ -6,6 +6,8 @@ A small Python HTTP client for REST APIs that expose a `/users` resource. It wra
 
 There is no CLI or standalone server in this repo—consume `APIClient` from your own Python code or run the included pytest suite.
 
+**AI-assisted QA (HITL):** guardrails in `.cursor/rules/qa-ai-testing.mdc`; context pack and Phase 0 baseline in [`docs/qa-ai-context/`](docs/qa-ai-context/README.md).
+
 ## Architecture & Tech Stack
 
 | Component | Role |
