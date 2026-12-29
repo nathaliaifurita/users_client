@@ -1,4 +1,5 @@
 """Client for OpenAI embeddings."""
+# pylint: disable=duplicate-code
 
 import requests
 

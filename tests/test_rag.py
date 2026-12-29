@@ -70,7 +70,9 @@ def test_search_embeds_question_and_queries_qdrant():
     client = RagClient("test-key")
     matches = [{"id": 1, "score": 0.91, "payload": {"text": DOCS[0]["text"]}}]
 
-    with patch.object(client.embeddings, "embed", return_value=[0.5, 0.6]) as mock_embed, patch.object(
+    with patch.object(
+        client.embeddings, "embed", return_value=[0.5, 0.6]
+    ) as mock_embed, patch.object(
         client.qdrant, "query", return_value=matches
     ) as mock_query:
         result = client.search("refund policy", limit=2)

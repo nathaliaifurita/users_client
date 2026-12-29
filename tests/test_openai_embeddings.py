@@ -1,4 +1,4 @@
-# pylint: disable=missing-module-docstring
+# pylint: disable=missing-module-docstring,duplicate-code
 from unittest.mock import Mock, patch
 
 import pytest
