@@ -57,6 +57,38 @@ def test_chat_posts_messages_and_returns_assistant_text():
     response.raise_for_status.assert_called_once_with()
 
 
+def test_complete_posts_tools_and_returns_assistant_message():
+    client = OpenAIChatClient("test-key", model="gpt-4o")
+    response = Mock()
+    message = {"role": "assistant", "tool_calls": [{"id": "call_abc"}]}
+    response.json.return_value = {"choices": [{"message": message}]}
+    tools = [
+        {
+            "type": "function",
+            "function": {"name": "get_user_status"},
+        }
+    ]
+
+    with patch.object(client.session, "post", return_value=response) as mock_post:
+        result = client.complete(
+            [{"role": "user", "content": "Is alice active?"}],
+            tools=tools,
+        )
+
+    assert result == message
+    mock_post.assert_called_once_with(
+        OPENAI_CHAT_COMPLETIONS_URL,
+        json={
+            "model": "gpt-4o",
+            "messages": [{"role": "user", "content": "Is alice active?"}],
+            "tools": tools,
+            "tool_choice": "auto",
+        },
+        timeout=30,
+    )
+    response.raise_for_status.assert_called_once_with()
+
+
 def test_chat_raises_for_unsuccessful_api_response():
     client = OpenAIChatClient("test-key")
     response = Mock()
