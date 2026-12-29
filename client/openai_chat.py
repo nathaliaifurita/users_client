@@ -5,7 +5,7 @@ import requests
 OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
 
 
-class OpenAIChatClient:
+class OpenAIChatClient:  # pylint: disable=too-few-public-methods
     """Send chat messages to the OpenAI Chat Completions API."""
 
     def __init__(self, api_key, model="gpt-4o-mini"):
