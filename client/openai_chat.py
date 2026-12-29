@@ -1,4 +1,5 @@
 """Client for OpenAI chat completions."""
+
 import requests
 
 

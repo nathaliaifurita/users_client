@@ -62,6 +62,7 @@ def test_chat_raises_for_unsuccessful_api_response():
     response = Mock()
     response.raise_for_status.side_effect = requests.HTTPError("401 Unauthorized")
 
-    with patch.object(client.session, "post", return_value=response):
-        with pytest.raises(requests.HTTPError, match="401 Unauthorized"):
-            client.chat([{"role": "user", "content": "Hello"}])
+    with patch.object(
+        client.session, "post", return_value=response
+    ), pytest.raises(requests.HTTPError, match="401 Unauthorized"):
+        client.chat([{"role": "user", "content": "Hello"}])
