@@ -1,10 +1,15 @@
 """Retrieve Qdrant documents and answer with OpenAI chat."""
 
+import logging
+
 from client.openai_chat import OpenAIChatClient
+from client.openai_debug import truncate_to_token_budget
 from client.openai_embeddings import DEFAULT_VECTOR_SIZE, OpenAIEmbeddingsClient
 from client.qdrant_http import DEFAULT_QDRANT_URL, QdrantHttpClient, to_point_id
 
 DEFAULT_COLLECTION_NAME = "internal_docs"
+DEFAULT_CONTEXT_TOKEN_BUDGET = 1500
+LOGGER = logging.getLogger(__name__)
 
 
 def build_prompt(user_input, retrieved_docs):
@@ -16,8 +21,16 @@ def build_prompt(user_input, retrieved_docs):
         if text:
             context_lines.append(text)
     doc_text = "\n\n".join(context_lines) if context_lines else "No documents found."
+    doc_text = truncate_to_token_budget(
+        doc_text,
+        "gpt-4o-mini",
+        DEFAULT_CONTEXT_TOKEN_BUDGET,
+    )
     return (
         "You're an expert assistant trained on internal company documents.\n"
+        "\n"
+        "Answer only from the context. If the context does not contain the "
+        "answer, say you do not know.\n"
         "\n"
         "Context:\n"
         f"{doc_text}\n"
@@ -76,7 +89,9 @@ class RagClient:
             raise ValueError("question must be a non-empty string")
 
         vector = self.embeddings.embed(question)
-        return self.qdrant.query(self.collection_name, vector, limit=limit)
+        matches = self.qdrant.query(self.collection_name, vector, limit=limit)
+        LOGGER.info("RAG search question=%s docs=%s", question, matches)
+        return matches
 
     def ask(self, question, limit=3):
         """Answer a question using documents retrieved from Qdrant."""

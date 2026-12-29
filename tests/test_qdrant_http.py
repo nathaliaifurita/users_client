@@ -36,6 +36,9 @@ def test_to_point_id_rejects_invalid_ids(doc_id):
 def test_ensure_collection_skips_create_when_collection_exists():
     client = QdrantHttpClient()
     response = Mock(status_code=200)
+    response.json.return_value = {
+        "result": {"config": {"params": {"vectors": {"size": 1536}}}}
+    }
 
     with patch.object(client.session, "get", return_value=response) as mock_get, patch.object(
         client.session, "put"
@@ -48,6 +51,19 @@ def test_ensure_collection_skips_create_when_collection_exists():
     )
     mock_put.assert_not_called()
     response.raise_for_status.assert_called_once_with()
+
+
+def test_ensure_collection_rejects_vector_size_mismatch():
+    client = QdrantHttpClient()
+    response = Mock(status_code=200)
+    response.json.return_value = {
+        "result": {"config": {"params": {"vectors": {"size": 384}}}}
+    }
+
+    with patch.object(client.session, "get", return_value=response), pytest.raises(
+        ValueError, match="collection vector size does not match"
+    ):
+        client.ensure_collection("internal_docs", 1536)
 
 
 def test_ensure_collection_creates_collection_on_404():

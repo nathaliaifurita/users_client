@@ -54,6 +54,16 @@ class QdrantHttpClient:
             create_response.raise_for_status()
             return
         response.raise_for_status()
+        existing_size = (
+            response.json()
+            .get("result", {})
+            .get("config", {})
+            .get("params", {})
+            .get("vectors", {})
+            .get("size")
+        )
+        if existing_size != vector_size:
+            raise ValueError("collection vector size does not match")
 
     def upsert(self, name, points):
         """Insert or replace points in the named collection."""
