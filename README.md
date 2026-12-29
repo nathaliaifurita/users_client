@@ -4,13 +4,14 @@
 
 A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
-There is no CLI or standalone server in this repo—consume `APIClient` from your own Python code or run the included pytest suite.
+The package also includes a small OpenAI Chat Completions client. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
 
 ## Architecture & Tech Stack
 
 | Component | Role |
 |-----------|------|
 | [`client/users_client.py`](client/users_client.py) | `APIClient` — `get_all_users()`, `get_user_by_id(user_id)` |
+| [`client/openai_chat.py`](client/openai_chat.py) | `OpenAIChatClient` — `chat(messages)` using OpenAI Chat Completions |
 | [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
@@ -23,9 +24,11 @@ There is no CLI or standalone server in this repo—consume `APIClient` from you
 users_client/
 ├── client/
 │   ├── __init__.py
+│   ├── openai_chat.py
 │   └── users_client.py
 ├── tests/
 │   ├── conftest.py
+│   ├── test_openai_chat.py
 │   ├── test_users_client.py
 │   └── fixtures/
 │       └── users.json       # sample payload (user_payload fixture; unused by current tests)
@@ -68,6 +71,8 @@ This project does not read environment variables or ship `.env.example`. Configu
 
 On construction, the session always sets `Content-Type: application/json` and `Accept: application/json`.
 
+The OpenAI client takes its API key in the constructor and defaults to `gpt-4o-mini`. Pass `model=` to select a different OpenAI chat model. Keep API keys out of source control.
+
 ## Usage
 
 ### Python
@@ -86,6 +91,20 @@ user_response = client.get_user_by_id(1)
 if user_response.status_code == 200:
     user = user_response.json()
 ```
+
+### OpenAI chat
+
+```python
+from client.openai_chat import OpenAIChatClient
+
+chat_client = OpenAIChatClient(api_key="your-openai-api-key")
+answer = chat_client.chat(
+    [{"role": "user", "content": "Explain what this users API client does."}]
+)
+print(answer)
+```
+
+`chat()` accepts a non-empty list of chat messages and returns the assistant's text. HTTP errors are raised with `requests`' standard exceptions.
 
 **Behavior:**
 
