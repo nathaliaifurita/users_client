@@ -1,6 +1,4 @@
-# pylint: disable=missing-module-docstring
-from pathlib import Path
-
+# pylint: disable=missing-module-docstring,missing-class-docstring
 import hitl_qa_docs_integrity as integrity
 
 PACK_DIR = integrity.PACK_DIR

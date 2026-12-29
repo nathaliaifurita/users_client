@@ -1,3 +1,4 @@
+# pylint: disable=missing-module-docstring,missing-function-docstring
 """Helpers for HITL QA docs integrity tests."""
 from __future__ import annotations
 
