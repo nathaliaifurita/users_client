@@ -4,7 +4,7 @@
 
 A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
-The package also includes a small OpenAI Chat Completions client. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
+The package also includes a small OpenAI Chat Completions client and a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
 
 ## Architecture & Tech Stack
 
@@ -12,6 +12,9 @@ The package also includes a small OpenAI Chat Completions client. There is no CL
 |-----------|------|
 | [`client/users_client.py`](client/users_client.py) | `APIClient` — `get_all_users()`, `get_user_by_id(user_id)` |
 | [`client/openai_chat.py`](client/openai_chat.py) | `OpenAIChatClient` — `chat(messages)` using OpenAI Chat Completions |
+| [`client/openai_embeddings.py`](client/openai_embeddings.py) | `OpenAIEmbeddingsClient` — `embed(text)` using OpenAI Embeddings |
+| [`client/qdrant_http.py`](client/qdrant_http.py) | `QdrantHttpClient` — collection ensure, upsert, and query against Qdrant REST |
+| [`client/rag.py`](client/rag.py) | `RagClient` — `index(docs)`, `search(question)`, `ask(question)` |
 | [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
@@ -25,10 +28,16 @@ users_client/
 ├── client/
 │   ├── __init__.py
 │   ├── openai_chat.py
+│   ├── openai_embeddings.py
+│   ├── qdrant_http.py
+│   ├── rag.py
 │   └── users_client.py
 ├── tests/
 │   ├── conftest.py
 │   ├── test_openai_chat.py
+│   ├── test_openai_embeddings.py
+│   ├── test_qdrant_http.py
+│   ├── test_rag.py
 │   ├── test_users_client.py
 │   └── fixtures/
 │       └── users.json       # sample payload (user_payload fixture; unused by current tests)
@@ -42,7 +51,7 @@ users_client/
 
 - **Python 3** with `venv` and `pip` (local development uses 3.12; the repo does not pin a minimum version in config files).
 - **Network access** when running the default tests—they call `https://jsonplaceholder.typicode.com` over the public internet.
-- Docker and external databases are **not** required.
+- Docker and external databases are **not** required to run the pytest suite. Live RAG indexing and search need Qdrant listening on `http://localhost:6333`.
 
 ## Installation & Setup
 
@@ -72,6 +81,8 @@ This project does not read environment variables or ship `.env.example`. Configu
 On construction, the session always sets `Content-Type: application/json` and `Accept: application/json`.
 
 The OpenAI client takes its API key in the constructor and defaults to `gpt-4o-mini`. Pass `model=` to select a different OpenAI chat model. Keep API keys out of source control.
+
+`RagClient` uses the same OpenAI API key, defaults to Qdrant at `http://localhost:6333`, collection `internal_docs`, embeddings model `text-embedding-3-small`, and chat model `gpt-4o-mini`.
 
 ## Usage
 
@@ -105,6 +116,26 @@ print(answer)
 ```
 
 `chat()` accepts a non-empty list of chat messages and returns the assistant's text. HTTP errors are raised with `requests`' standard exceptions.
+
+### RAG with Qdrant
+
+Start Qdrant locally so it listens on port `6333`, then index documents and ask questions:
+
+```python
+from client.rag import RagClient
+
+rag = RagClient(api_key="your-openai-api-key")
+rag.index(
+    [
+        {"id": "1", "text": "Refund policy updated in May 2024"},
+        {"id": "2", "text": "How to reset a user password"},
+    ]
+)
+print(rag.search("refund policy"))
+print(rag.ask("What changed in the refund policy?"))
+```
+
+`index()` embeds each `{id, text}` document and upserts it into Qdrant. `search()` returns the nearest payloads. `ask()` sends those texts to the chat client as context. Pytest mocks Qdrant and OpenAI HTTP, so the suite does not need a running Qdrant instance.
 
 **Behavior:**
 
@@ -164,7 +195,7 @@ pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
 Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
 
-The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, and an assertion that `api_key` sets the `Authorization` header.
+The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, and RAG, and an assertion that `api_key` sets the `Authorization` header.
 
 ### Linters and formatters
 
