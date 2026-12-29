@@ -8,6 +8,7 @@ users_client/
 ├── tests/
 │   ├── conftest.py              # users_client, user_payload, users_client_unavailable
 │   ├── test_users_client.py     # integration + unit (mock session)
+│   ├── test_phase1_guardrails_smoke.py  # Phase 1 dry-run exemplar
 │   ├── test_hitl_qa_docs_integrity.py  # pack inventory sync (optional gate)
 │   ├── hitl_qa_docs_integrity.py      # helpers for integrity tests
 │   └── fixtures/

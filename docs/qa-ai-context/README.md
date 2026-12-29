@@ -8,6 +8,8 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 
 Multi-repo framework baseline lives in the Cursor Project Library at `docs/qa-ai/phase0-baseline.md` (not vendored in this repository).
 
+**Phase 1:** verified — [phase1-verification.md](./phase1-verification.md) (smoke: `tests/test_phase1_guardrails_smoke.py`).
+
 ## Paste order (each AI session)
 
 1. **Guardrails** — `.cursor/rules/qa-ai-testing.mdc`
