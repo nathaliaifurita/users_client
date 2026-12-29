@@ -4,7 +4,7 @@
 
 A small Python HTTP client for REST APIs that expose a `/users` resource. It wraps `requests` with a persistent session, JSON headers, an optional bearer token, and fixed request timeouts. The primary use case in this repository is calling [JSONPlaceholder](https://jsonplaceholder.typicode.com) for listing users and fetching a user by ID; the same client works against any compatible base URL.
 
-The package also includes a small OpenAI Chat Completions client, a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat, and a function-calling helper that lets the model trigger a users-API status lookup. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
+The package also includes a small OpenAI Chat Completions client, a RAG helper that indexes caller-provided documents in Qdrant, retrieves similar texts, and answers with chat, a function-calling helper that lets the model trigger a users-API status lookup, and an agent-like flow that summarizes retrieved docs and records the summary email in memory. There is no CLI or standalone server in this repo—consume either client from your own Python code or run the included pytest suite.
 
 ## Architecture & Tech Stack
 
@@ -17,6 +17,8 @@ The package also includes a small OpenAI Chat Completions client, a RAG helper t
 | [`client/openai_embeddings.py`](client/openai_embeddings.py) | `OpenAIEmbeddingsClient` — `embed(text)` using OpenAI Embeddings |
 | [`client/qdrant_http.py`](client/qdrant_http.py) | `QdrantHttpClient` — collection ensure, upsert, and query against Qdrant REST |
 | [`client/rag.py`](client/rag.py) | `RagClient` — `index(docs)`, `search(question)`, `ask(question)`; `build_prompt()` |
+| [`client/mailer.py`](client/mailer.py) | `Mailer` — `send_email()` records messages in an in-memory outbox |
+| [`client/agent_flow.py`](client/agent_flow.py) | `summarize_and_email()` — search, summarize, and record the summary email |
 | [`tests/`](tests/) | Pytest integration and unit tests (live HTTP + mocks) |
 | [`pyproject.toml`](pyproject.toml) | Pytest `pythonpath` and coverage settings |
 | [`requirements.txt`](requirements.txt) | Runtime and dev dependencies |
@@ -29,7 +31,9 @@ The package also includes a small OpenAI Chat Completions client, a RAG helper t
 users_client/
 ├── client/
 │   ├── __init__.py
+│   ├── agent_flow.py
 │   ├── function_calling.py
+│   ├── mailer.py
 │   ├── openai_chat.py
 │   ├── openai_embeddings.py
 │   ├── qdrant_http.py
@@ -38,7 +42,9 @@ users_client/
 │   └── users_client.py
 ├── tests/
 │   ├── conftest.py
+│   ├── test_agent_flow.py
 │   ├── test_function_calling.py
+│   ├── test_mailer.py
 │   ├── test_openai_chat.py
 │   ├── test_openai_embeddings.py
 │   ├── test_qdrant_http.py
@@ -157,6 +163,30 @@ print(rag.ask("What changed in the refund policy?"))
 
 `index()` embeds each `{id, text}` document and upserts it into Qdrant. `search()` returns the nearest payloads. `ask()` sends those texts to the chat client as context. `build_prompt(user_input, retrieved_docs)` combines retrieved hit texts with the user question into one prompt string for callers who want that combined text. Pytest mocks Qdrant and OpenAI HTTP, so the suite does not need a running Qdrant instance.
 
+### Agent-like summarize and email
+
+```python
+from client.agent_flow import summarize_and_email
+from client.mailer import Mailer
+from client.openai_chat import OpenAIChatClient
+from client.rag import RagClient
+
+rag = RagClient(api_key="your-openai-api-key")
+chat_client = OpenAIChatClient(api_key="your-openai-api-key")
+mailer = Mailer()
+print(
+    summarize_and_email(
+        "summarize recent docs and email me a summary",
+        rag,
+        chat_client,
+        mailer,
+    )
+)
+print(mailer.outbox)
+```
+
+`summarize_and_email()` searches Qdrant, builds the existing context prompt, asks chat for a summary, and records the email in `Mailer.outbox`. No real mail is sent. The default recipient is `me@example.com`.
+
 **Behavior:**
 
 - `get_all_users()` calls `response.raise_for_status()` before returning.
@@ -215,7 +245,7 @@ pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
 Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
 
-The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, and function calling, and an assertion that `api_key` sets the `Authorization` header.
+The suite includes live integration tests against JSONPlaceholder, parametric invalid-ID cases (404), mocked `500`/`503` responses, mocked OpenAI/Qdrant HTTP for chat, embeddings, RAG, function calling, and the summarize-and-email flow, and an assertion that `api_key` sets the `Authorization` header.
 
 ### Linters and formatters
 
