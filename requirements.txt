@@ -1,4 +1,8 @@
 requests
+numpy<2.6
+tensorflow
+torch
+scikit-learn
 pytest
 pytest-cov
 pylint
