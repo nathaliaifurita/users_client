@@ -1,0 +1,29 @@
+# Excerpt: JSONPlaceholder Users (read-only demo API)
+# Full docs: https://jsonplaceholder.typicode.com/guide/
+openapi: 3.0.3
+info:
+  title: JSONPlaceholder Users (excerpt)
+  version: 1.0.0
+servers:
+  - url: https://jsonplaceholder.typicode.com
+paths:
+  /users:
+    get:
+      summary: List users
+      responses:
+        "200":
+          description: Array of user objects
+  /users/{id}:
+    get:
+      summary: Get user by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User object
+        "404":
+          description: Not found (client tests use ids 0, -5, 99999)
