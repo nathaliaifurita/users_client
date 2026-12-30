@@ -1,6 +1,6 @@
 # Phase 0 — Repo baseline (users_client)
 
-**Purpose:** Paste this section into AI sessions in under 2 minutes. Mirrors Project Library `phase0-baseline.md` row for this service.
+**Purpose:** Paste this section into AI sessions in under 2 minutes. Multi-repo framework row: Cursor Project Library `docs/qa-ai/phase0-baseline.md` (not in this repository).
 
 **Last updated:** 2026-12-29
 

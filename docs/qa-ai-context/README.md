@@ -4,7 +4,9 @@ Human-in-the-Loop pilot for [users_client](https://github.com/nathaliaifurita/us
 
 Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot via repo-root `copilot-instructions.md`).
 
-**Phase 0 baseline:** Project Library [`phase0-baseline.md`](https://github.com/nathaliaifurita/users_client) — repo inventory row for `users_client`.
+**Phase 0 (this repo):** [phase0-repo-baseline.md](./phase0-repo-baseline.md) — paste inventory for LLM sessions.
+
+Multi-repo framework baseline lives in the Cursor Project Library at `docs/qa-ai/phase0-baseline.md` (not vendored in this repository).
 
 ## Paste order (each AI session)
 
@@ -30,8 +32,10 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 | [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist |
 | [phase2-trial-record.md](./phase2-trial-record.md) | Diff-first trial on mock contract tests |
 | [phase3-daily-workflow.md](./phase3-daily-workflow.md) | 4-step checklist + Pytest prompt templates |
-| [phase4-mutation-audit.md](./phase4-mutation-audit.md) · [phase4-audit-record.md](./phase4-audit-record.md) | Deliberate-break gate |
-| [phase5-ci-triage.md](./phase5-ci-triage.md) · [phase5-triage-record.md](./phase5-triage-record.md) | `pytest` CI triage |
+| [phase4-mutation-audit.md](./phase4-mutation-audit.md) | Deliberate-break procedure |
+| [phase4-audit-record.md](./phase4-audit-record.md) | Filled audit for Phase 2 tests |
+| [phase5-ci-triage.md](./phase5-ci-triage.md) | pytest CI triage playbook |
+| [phase5-triage-record.md](./phase5-triage-record.md) | Sanitized log pilot record |
 | [docs-integrity-audit.md](./docs-integrity-audit.md) | Pack integrity (automated Pytest + manual D/E) |
 
 ## Run tests locally
