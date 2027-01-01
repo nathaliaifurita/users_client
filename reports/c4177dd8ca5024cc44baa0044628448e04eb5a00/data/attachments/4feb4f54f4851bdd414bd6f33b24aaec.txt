@@ -1,0 +1,24 @@
+[1m============================= test session starts ==============================[0m
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/runner/work/users_client/users_client
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, allure-pytest-2.17.0, cov-7.1.0
+collected 28 items
+
+tests/test_hitl_qa_docs_integrity.py [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                        [ 42%][0m
+tests/test_phase1_guardrails_smoke.py [32m.[0m[32m                                  [ 46%][0m
+tests/test_users_client.py [32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                               [100%][0m
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                     Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------
+client/users_client.py      15      0      2      0   100%
+--------------------------------------------------------------------
+TOTAL                       15      0      2      0   100%
+Coverage HTML written to dir htmlcov
+Coverage XML written to file coverage.xml
+Coverage JSON written to file coverage.json
+[32mRequired test coverage of 80.0% reached. Total coverage: 100.00%
+[0m[32m============================== [32m[1m28 passed[0m[32m in 0.43s[0m[32m ==============================[0m
