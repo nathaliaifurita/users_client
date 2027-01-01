@@ -139,6 +139,16 @@ CI runs the same suite and publishes coverage reports:
 
 Download the `pytest-coverage` artifact from the GitHub Actions CI run.
 
+### Allure reports (CI)
+
+On each CI run, tests are executed with [Allure Report 3](https://allurereport.org/) (`allure-pytest` + `npx allure run`). HTML reports are published to **GitHub Pages** under:
+
+`https://nathaliaifurita.github.io/users_client/reports/<commit-sha>/`
+
+On **pull requests**, the [Allure GitHub Action](https://allurereport.org/docs/integrations-github-action/) posts a summary comment (and optional `new` / `flaky` sections) with links to that report URL.
+
+**One-time setup:** In the repository **Settings → Pages**, set the source to the **`gh-pages`** branch and the **`/ (root)`** folder (CI pushes reports into `reports/<sha>/` on that branch).
+
 To generate the same reports locally:
 
 ```bash

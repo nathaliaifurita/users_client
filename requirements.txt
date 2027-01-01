@@ -4,3 +4,4 @@ pytest-cov
 pylint
 black
 ruff
+allure-pytest>=2.13.5
