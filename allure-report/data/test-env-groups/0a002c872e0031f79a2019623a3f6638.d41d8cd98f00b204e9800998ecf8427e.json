@@ -1,0 +1,1 @@
+{"id":"0a002c872e0031f79a2019623a3f6638.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_phase1_guardrails_smoke#test_get_user_by_id_returns_404_and_empty_json_when_session_mocked","name":"test_get_user_by_id_returns_404_and_empty_json_when_session_mocked","status":"passed","testResultsByEnv":{"default":"6dd25436361ddefa4473470734b1633c"}}

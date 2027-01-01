@@ -16,7 +16,7 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     env:
-      ALLURE_REPORT_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      REPORT_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
     permissions:
       contents: write
       pull-requests: write
@@ -27,41 +27,39 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
       - run: python -m pip install -r requirements.txt
-      - run: npm ci
       - name: Lint with Ruff
         run: ruff check client tests
-      - name: Run tests and generate Allure Report
+      - name: Run tests
         run: |
-          npx allure run -- python -m pytest \
-            --alluredir=allure-results \
-            --clean-alluredir \
+          python -m pytest \
+            --junitxml=pytest-results.xml \
+            --html=pytest-report.html --self-contained-html \
             --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov \
             --cov-report=json:coverage.json
-      - name: Publish Allure report to GitHub Pages
-        if: ${{ !cancelled() && hashFiles('allure-report/summary.json') != '' }}
+      - name: Assemble HTML report bundle
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p report-bundle
+          cp pytest-report.html report-bundle/index.html
+          cp -r htmlcov report-bundle/coverage
+      - name: Publish report to GitHub Pages
+        if: ${{ !cancelled() }}
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: allure-report
-          destination_dir: reports/${{ env.ALLURE_REPORT_SHA }}
+          publish_dir: report-bundle
+          destination_dir: reports/${{ env.REPORT_SHA }}
           keep_files: true
-      - name: Run Allure Action
-        if: github.event_name == 'pull_request' && hashFiles('allure-report/summary.json') != ''
-        uses: allure-framework/allure-action@v0
+      - name: Publish test results on pull request
+        if: always() && github.event_name == 'pull_request'
+        uses: EnricoMi/publish-unit-test-result-action@v2
         with:
-          report-directory: "./allure-report"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          remote-href: https://nathaliaifurita.github.io/users_client/reports/${{ env.ALLURE_REPORT_SHA }}/
-          sections: |
-            new
-            flaky
+          files: pytest-results.xml
+          check_name: Pytest results
+          comment_title: Pytest results
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,6 +68,8 @@ jobs:
           path: |
             coverage.xml
             htmlcov/
+            pytest-report.html
+            pytest-results.xml
       - name: Publish coverage badge
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

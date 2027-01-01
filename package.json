@@ -1,7 +1,0 @@
-{
-  "name": "users-client",
-  "private": true,
-  "devDependencies": {
-    "allure": "^3.0.0"
-  }
-}

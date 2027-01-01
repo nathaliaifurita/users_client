@@ -6,6 +6,6 @@ __pycache__/
 coverage.xml
 coverage.json
 htmlcov/
-allure-results/
-allure-report/
-node_modules/
+pytest-results.xml
+pytest-report.html
+report-bundle/

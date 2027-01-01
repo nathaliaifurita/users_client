@@ -1,9 +1,9 @@
 # Phase 5 — CI triage (pytest)
 
 **Job:** CI / test — `.github/workflows/ci.yml`  
-**Steps:** Ruff → `npx allure run -- pytest` with coverage reports → GitHub Pages (`reports/<sha>/`) → Allure PR comment on pull requests.
+**Steps:** Ruff → `pytest` (JUnit XML + `pytest-html` + coverage) → GitHub Pages (`reports/<sha>/`) → PR test-results comment on pull requests.
 
-**Allure:** PR summary comments and hosted HTML at `https://nathaliaifurita.github.io/users_client/reports/<commit-sha>/` (see [Allure GitHub Action](https://allurereport.org/docs/integrations-github-action/)).
+**Reports:** Hosted HTML at `https://nathaliaifurita.github.io/users_client/reports/<commit-sha>/`; PR comment from JUnit via `publish-unit-test-result-action` (pip-only, no npm).
 
 ## Symptoms
 
