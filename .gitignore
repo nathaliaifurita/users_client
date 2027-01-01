@@ -9,3 +9,4 @@ htmlcov/
 pytest-results.xml
 pytest-report.html
 report-bundle/
+allure-report/

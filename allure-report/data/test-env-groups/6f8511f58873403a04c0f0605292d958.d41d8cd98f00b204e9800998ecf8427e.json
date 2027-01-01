@@ -1,1 +1,0 @@
-{"id":"6f8511f58873403a04c0f0605292d958.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_users_client#test_get_user_by_id_returns_response_without_checking_status","name":"test_get_user_by_id_returns_response_without_checking_status","status":"passed","testResultsByEnv":{"default":"c22177f9919e5d40b45907ed63140954"}}
