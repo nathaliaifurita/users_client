@@ -10,3 +10,5 @@ pytest-results.xml
 pytest-report.html
 report-bundle/
 allure-report/
+allure-results/
+node_modules/
