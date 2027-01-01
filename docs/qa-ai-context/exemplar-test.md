@@ -47,7 +47,19 @@ Open paths in the IDE; paste excerpts only when needed.
 
 **When to use:** error propagation for `get_all_users`.
 
-## 5. Fixture-level patch — unavailable server
+## 5. Phase 1 guardrails smoke — mocked 404 (canonical dry-run output)
+
+**Path:** `tests/test_phase1_guardrails_smoke.py`
+
+**Pattern:**
+
+- `Mock(status_code=404)` + `json.return_value = {}`
+- `patch.object(users_client.session, "get", ...)`
+- Assert `called_once_with(..., timeout=10)`
+
+**When to use:** validating AI drafts follow Phase 1 rules without live JSONPlaceholder.
+
+## 6. Fixture-level patch — unavailable server
 
 **Path:** `tests/conftest.py` — `users_client_unavailable`
 
