@@ -1,7 +1,9 @@
 # Phase 5 — CI triage (pytest)
 
 **Job:** CI / test — `.github/workflows/ci.yml`  
-**Steps:** Ruff → `pytest` with coverage reports.
+**Steps:** Ruff → `pytest` (JUnit XML + `pytest-html` + coverage) → GitHub Pages (`reports/<sha>/`) → PR test-results comment on pull requests.
+
+**Reports:** Hosted HTML at `https://nathaliaifurita.github.io/users_client/reports/<commit-sha>/`; PR comment from JUnit via `publish-unit-test-result-action` (pip-only, no npm).
 
 ## Symptoms
 

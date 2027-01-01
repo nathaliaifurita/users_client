@@ -139,10 +139,23 @@ CI runs the same suite and publishes coverage reports:
 
 Download the `pytest-coverage` artifact from the GitHub Actions CI run.
 
+### CI HTML reports (pytest, pip only)
+
+CI runs `pytest` with `pytest-html` and `pytest-cov` (no Node/npm). Reports are published to **GitHub Pages** under:
+
+`https://nathaliaifurita.github.io/users_client/reports/<commit-sha>/`
+
+(`index.html` = pytest HTML report; `coverage/` = HTML coverage for that run.)
+
+On **pull requests**, CI posts a **Pytest results** summary comment from JUnit XML (`publish-unit-test-result-action`).
+
+**One-time setup:** In the repository **Settings → Pages**, set the source to the **`gh-pages`** branch and the **`/ (root)`** folder (CI pushes reports into `reports/<sha>/` on that branch).
+
 To generate the same reports locally:
 
 ```bash
-pytest --cov-report=xml:coverage.xml --cov-report=html:htmlcov
+pytest --junitxml=pytest-results.xml --html=pytest-report.html --self-contained-html \
+  --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 ```
 
 Open `htmlcov/index.html` to inspect line and branch coverage. Coverage must stay at or above 80% for the `client` package.
