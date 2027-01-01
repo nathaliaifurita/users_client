@@ -15,6 +15,8 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    env:
+      ALLURE_REPORT_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
     permissions:
       contents: write
       pull-requests: write
@@ -36,6 +38,8 @@ jobs:
       - name: Run tests and generate Allure Report
         run: |
           npx allure run -- python -m pytest \
+            --alluredir=allure-results \
+            --clean-alluredir \
             --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov \
             --cov-report=json:coverage.json
@@ -46,7 +50,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: allure-report
-          destination_dir: reports/${{ github.sha }}
+          destination_dir: reports/${{ env.ALLURE_REPORT_SHA }}
           keep_files: true
       - name: Run Allure Action
         if: github.event_name == 'pull_request' && hashFiles('allure-report/summary.json') != ''
@@ -54,7 +58,7 @@ jobs:
         with:
           report-directory: "./allure-report"
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          remote-href: https://nathaliaifurita.github.io/users_client/reports/${{ github.sha }}/
+          remote-href: https://nathaliaifurita.github.io/users_client/reports/${{ env.ALLURE_REPORT_SHA }}/
           sections: |
             new
             flaky
